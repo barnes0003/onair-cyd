@@ -28,6 +28,7 @@ std::string trim(const char* in) {
 bool wifiConnectOrSetup(Settings& s, bool forcePortal) {
   WiFi.mode(WIFI_STA);
   WiFiManager wm;
+  wm.setDebugOutput(false);  // its debug log can echo form fields, including the Client Secret
   paramsSubmitted = false;
 
   WiFiManagerParameter pUser("user", "Twitch username", s.username.c_str(), 40);
@@ -44,7 +45,9 @@ bool wifiConnectOrSetup(Settings& s, bool forcePortal) {
   std::vector<const char*> menu = {"wifi", "info", "exit"};  // no firmware "Update" page
   wm.setMenu(menu);
   wm.setTitle("OnAirCYD");
-  wm.setConfigPortalTimeout(0);   // stay open until set up
+  // First setup / 5 s hold: stay open until done. Saved Wi-Fi that won't connect (router down):
+  // give up after 3 min so main.cpp restarts and tries the saved Wi-Fi again.
+  wm.setConfigPortalTimeout(forcePortal ? 0 : 180);
   wm.setBreakAfterConfig(true);   // return (and save Twitch fields) even if Wi-Fi fails
   wm.setAPCallback([](WiFiManager*) { displayShowSetup(); });
   wm.setSaveParamsCallback([]() { paramsSubmitted = true; });
