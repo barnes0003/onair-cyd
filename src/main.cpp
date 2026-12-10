@@ -1,24 +1,51 @@
 #include <Arduino.h>
+#include <WiFi.h>
 
 #include "display.h"
-#include "format.h"
+#include "hold_detector.h"
+#include "led.h"
+#include "settings.h"
+#include "touch.h"
+#include "wifi_setup.h"
 
-// TEMPORARY demo for Task 4: alternates the ON and OFF screens every 5 seconds
-// so the artwork can be checked on the real board. Replaced in Task 5.
+// Task 5: boot, Wi-Fi/setup portal, saved settings, LED and 5 s touch hold.
+// The Twitch polling loop is added in Task 6.
+
+namespace {
+Settings settings;
+HoldDetector hold(5000);
+}  // namespace
 
 void setup() {
   Serial.begin(115200);
+
+  ledBegin();
+  ledSetLive(true);  // LED check: green for 2 s at boot
   displayBegin();
+  displayShowState(false);
+  displayShowStats("---", "---");
+  touchBegin();
+  delay(2000);
+  ledSetLive(false);
+
+  const bool complete = settingsLoad(settings);
+  if (!wifiConnectOrSetup(settings, !complete)) {
+    Serial.println("Setup incomplete or Wi-Fi failed - restarting.");
+    delay(2000);
+    ESP.restart();
+  }
+
+  Serial.printf("Connected to %s, IP %s, Twitch user '%s'\n", WiFi.SSID().c_str(),
+                WiFi.localIP().toString().c_str(), settings.username.c_str());
+  displayShowState(false);  // the portal may have drawn the setup screen
+  displayShowStats("---", "---");
 }
 
 void loop() {
-  displayShowState(true);
-  displayShowStats(formatUptime(22 * 3600 + 43 * 60), formatViewers(1234));
-  displayShowWarning(false);
-  delay(5000);
-
-  displayShowState(false);
-  displayShowStats("---", "---");
-  displayShowWarning(true);
-  delay(5000);
+  if (hold.update(touchPressed(), millis())) {
+    Serial.println("5 s hold - opening setup portal.");
+    wifiConnectOrSetup(settings, true);
+    ESP.restart();
+  }
+  delay(20);
 }
