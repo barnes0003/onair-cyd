@@ -25,6 +25,7 @@ pio device monitor -e cyd
 | Environment | Use for |
 |---|---|
 | `cyd` | Default (ILI9341 display driver). Works on the USB-C "ESP32-32E" board. |
+| `cyd-2usb` | Two-USB boards (USB-C + micro-USB, marked ESP32-2432S028): ILI9341 with color inversion on. Use this if `cyd` shows inverted colors. |
 | `cyd-st7789` | Boards with an ST7789 display, if `cyd` shows a blank or wrong-colored screen. |
 | `native` | Unit tests for the logic in `lib/core` (`pio test -e native`). |
 
